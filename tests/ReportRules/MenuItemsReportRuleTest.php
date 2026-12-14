@@ -113,3 +113,46 @@ it('gets report data with date range correctly', function(): void {
             'cancelled_order_quantity' => 1,
         ]);
 });
+
+it('filters menu items by their cancelled orders', function(string $filter, string $value, int $expected): void {
+    $sold = Menu::factory()->create(['menu_name' => 'Sold Menu']);
+    $cancelled = Menu::factory()->create(['menu_name' => 'Cancelled Menu']);
+    foreach ([$sold, $cancelled] as $menu) {
+        Order::factory()->afterCreating(function(Order $order) use ($menu): void {
+            $order->addOrderMenus([
+                (object)[
+                    'id' => $menu->getKey(),
+                    'name' => $menu->menu_name,
+                    'qty' => 1,
+                    'price' => 10,
+                    'subtotal' => 10,
+                    'comment' => '',
+                    'options' => [],
+                ],
+            ]);
+        })->create([
+            'order_date' => now()->subDay(),
+            'order_total' => 10.00,
+            'total_items' => 3,
+            'status_id' => $menu->is($sold) ? setting('completed_order_status')[0] : setting('canceled_order_status'),
+        ]);
+    }
+
+    $reportBuilder = new ReportBuilder;
+    $reportBuilder->rule_class = MenuItemsReportRule::class;
+    $reportBuilder->rule_data = [
+        'condition' => 'AND',
+        'rules' => [
+            ['id' => $filter, 'field' => $filter, 'type' => 'double', 'operator' => 'greater', 'value' => $value],
+        ],
+        'valid' => true,
+    ];
+
+    $result = $reportBuilder->getTableData(now()->subDays(3)->toDateString(), now()->addDay()->toDateString());
+
+    expect($result->total())->toBe($expected)
+        ->and($result->first()['menu_item'])->toBe('Cancelled Menu');
+})->with([
+    'amount' => ['canceled_order_amount', '5', 1],
+    'quantity' => ['canceled_order_quantity', '2', 1],
+]);
