@@ -7,7 +7,9 @@ namespace IgniterLabs\Reports\Classes;
 use Igniter\Flame\Database\Builder;
 use Igniter\Flame\Database\Query\Builder as QueryBuilder;
 use Igniter\Flame\Exception\FlashException;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Applies jQuery QueryBuilder rules onto a database query.
@@ -49,8 +51,9 @@ class QueryBuilderParser
 
     /**
      * @param null|array $fields Fields allowed to be filtered on, null allows any field.
+     * @param array $columns SQL expressions to filter on for fields that are not table columns, keyed by field.
      */
-    public function __construct(protected ?array $fields = null) {}
+    public function __construct(protected ?array $fields = null, protected array $columns = []) {}
 
     /**
      * Apply the given QueryBuilder rules (decoded getRules() output) onto the query.
@@ -113,16 +116,22 @@ class QueryBuilderParser
 
         $sqlOperator = static::OPERATORS[$rule['operator']]['sql'];
         $value = $this->getRuleValue($rule);
+        $column = $this->getColumn($rule['field']);
 
         if ($this->operatorRequiresArray($sqlOperator)) {
-            return $this->makeArrayQuery($query, $rule['field'], $sqlOperator, $value, $condition);
+            return $this->makeArrayQuery($query, $column, $sqlOperator, $value, $condition, $rule['field']);
         }
 
         return match ($sqlOperator) {
-            'NULL' => $query->whereNull($rule['field'], $condition),
-            'NOT NULL' => $query->whereNotNull($rule['field'], $condition),
-            default => $query->where($rule['field'], $sqlOperator, $value, $condition),
+            'NULL' => $query->whereNull($column, $condition),
+            'NOT NULL' => $query->whereNotNull($column, $condition),
+            default => $query->where($column, $sqlOperator, $value, $condition),
         };
+    }
+
+    protected function getColumn(string $field): Expression|string
+    {
+        return isset($this->columns[$field]) ? DB::raw($this->columns[$field]) : $field;
     }
 
     /**
@@ -162,17 +171,17 @@ class QueryBuilderParser
         return $value;
     }
 
-    protected function makeArrayQuery(Builder|QueryBuilder $query, string $field, string $sqlOperator, array $value, string $condition): Builder|QueryBuilder
+    protected function makeArrayQuery(Builder|QueryBuilder $query, Expression|string $column, string $sqlOperator, array $value, string $condition, ?string $field = null): Builder|QueryBuilder
     {
         if (in_array($sqlOperator, ['BETWEEN', 'NOT BETWEEN'], true) && count($value) !== 2) {
-            throw FlashException::error(sprintf(lang('igniterlabs.reports::default.alert_query_between_requires_two_values'), $field));
+            throw FlashException::error(sprintf(lang('igniterlabs.reports::default.alert_query_between_requires_two_values'), $field ?? $column));
         }
 
         return match ($sqlOperator) {
-            'IN' => $query->whereIn($field, $value, $condition),
-            'NOT IN' => $query->whereNotIn($field, $value, $condition),
-            'NOT BETWEEN' => $query->whereNotBetween($field, $value, $condition),
-            default => $query->whereBetween($field, $value, $condition),
+            'IN' => $query->whereIn($column, $value, $condition),
+            'NOT IN' => $query->whereNotIn($column, $value, $condition),
+            'NOT BETWEEN' => $query->whereNotBetween($column, $value, $condition),
+            default => $query->whereBetween($column, $value, $condition),
         };
     }
 

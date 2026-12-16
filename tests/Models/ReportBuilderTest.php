@@ -133,6 +133,26 @@ it('applies rule data filters to table data', function(): void {
         ->and($result->first()['order_type'])->toBe('Delivery');
 });
 
+it('filters orders by customer name', function(): void {
+    Order::factory()->create(['first_name' => 'Ada', 'last_name' => 'Lovelace', 'order_date' => now()->toDateString()]);
+    Order::factory()->create(['first_name' => 'Alan', 'last_name' => 'Turing', 'order_date' => now()->toDateString()]);
+
+    $reportBuilder = new ReportBuilder;
+    $reportBuilder->rule_class = OrderRule::class;
+    $reportBuilder->rule_data = [
+        'condition' => 'AND',
+        'rules' => [
+            ['id' => 'customer_name', 'field' => 'customer_name', 'type' => 'string', 'operator' => 'contains', 'value' => 'Ada Love'],
+        ],
+        'valid' => true,
+    ];
+
+    $result = $reportBuilder->getTableData(now()->subDay()->toDateString(), now()->addDay()->toDateString());
+
+    expect($result->total())->toBe(1)
+        ->and($result->first()['customer_name'])->toBe('Ada Lovelace');
+});
+
 it('throws exception when rule data uses a field not defined in rule filters', function(): void {
     $reportBuilder = new ReportBuilder;
     $reportBuilder->rule_class = OrderRule::class;

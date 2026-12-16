@@ -22,6 +22,14 @@ abstract class BaseRule
 
     abstract public function getReportQuery(Carbon $start, Carbon $end): Builder|QueryBuilder;
 
+    /**
+     * SQL expressions to filter on, keyed by filter id, for filters that are not columns of the report query.
+     */
+    public function defineFilterColumns(): array
+    {
+        return [];
+    }
+
     public function mapTableData(LengthAwarePaginator $paginatedQuery): LengthAwarePaginator
     {
         return $paginatedQuery;

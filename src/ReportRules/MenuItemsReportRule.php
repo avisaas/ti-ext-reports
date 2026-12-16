@@ -58,6 +58,18 @@ class MenuItemsReportRule extends BaseRule
         ];
     }
 
+    /**
+     * The cancelled filters keep their saved ids, which are spelt differently from the report columns.
+     */
+    #[Override]
+    public function defineFilterColumns(): array
+    {
+        return [
+            'canceled_order_amount' => 'cancelled_order_amount',
+            'canceled_order_quantity' => 'cancelled_order_quantity',
+        ];
+    }
+
     public function defineColumns(): array
     {
         return [

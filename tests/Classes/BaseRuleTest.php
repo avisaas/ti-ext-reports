@@ -42,6 +42,33 @@ it('maps table data by default', function(): void {
     expect($result)->toBe($paginatedData);
 });
 
+it('defines no filter columns by default', function(): void {
+    $rule = new class extends BaseRule
+    {
+        public function ruleDetails(): array
+        {
+            return [];
+        }
+
+        public function defineFilters(): array
+        {
+            return [];
+        }
+
+        public function defineColumns(): array
+        {
+            return [];
+        }
+
+        public function getReportQuery(Carbon $start, Carbon $end): QueryBuilder
+        {
+            return new QueryBuilder(app('db')->connection());
+        }
+    };
+
+    expect($rule->defineFilterColumns())->toBe([]);
+});
+
 it('has extension & location aware widget trait', function(): void {
     $rule = new OrderRule;
 

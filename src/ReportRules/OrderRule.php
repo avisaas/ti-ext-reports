@@ -163,6 +163,14 @@ class OrderRule extends BaseRule
         ];
     }
 
+    #[Override]
+    public function defineFilterColumns(): array
+    {
+        return [
+            'customer_name' => "CONCAT(first_name, ' ', last_name)",
+        ];
+    }
+
     public function getReportQuery(Carbon $start, Carbon $end): Builder|QueryBuilder
     {
         $query = Order::query()->whereBetween('order_date', [$start, $end]);

@@ -65,7 +65,7 @@ class ReportBuilder extends Model
 
         if ($ruleData = $this->rule_data) {
             $allowedFields = collect($ruleObject->defineFilters())->pluck('id')->all();
-            $reportQuery = (new QueryBuilderParser($allowedFields))->parse($ruleData, $reportQuery);
+            $reportQuery = (new QueryBuilderParser($allowedFields, $ruleObject->defineFilterColumns()))->parse($ruleData, $reportQuery);
         }
 
         $tableData = $reportQuery->paginate($pageLimit, ['*'], 'page', $currentPage);
