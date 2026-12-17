@@ -8,6 +8,9 @@ use IgniterLabs\Reports\Models\ReportBuilder;
 use IgniterLabs\Reports\ReportRules\OrderRule;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<ReportBuilder>
+ */
 class ReportBuilderFactory extends Factory
 {
     protected $model = ReportBuilder::class;
@@ -15,8 +18,8 @@ class ReportBuilderFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => 'report_'.$this->faker->unique()->numberBetween(1000, 9999),
-            'name' => 'Test Report '.$this->faker->numberBetween(1, 100),
+            'code' => 'report_'.fake()->unique()->numberBetween(1000, 9999),
+            'name' => 'Test Report '.fake()->numberBetween(1, 100),
             'description' => 'Test report description',
             'rule_class' => OrderRule::class,
             'rule_data' => [

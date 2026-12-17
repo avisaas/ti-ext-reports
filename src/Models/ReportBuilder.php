@@ -13,6 +13,8 @@ use Igniter\Flame\Exception\FlashException;
 use IgniterLabs\Reports\Classes\BaseRule;
 use IgniterLabs\Reports\Classes\Manager;
 use IgniterLabs\Reports\Classes\QueryBuilderParser;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -27,11 +29,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
+#[Unguarded]
+#[Table(name: 'reports_builder')]
 class ReportBuilder extends Model
 {
     use HasFactory;
-
-    protected $table = 'reports_builder';
 
     public $timestamps = true;
 
@@ -39,8 +41,6 @@ class ReportBuilder extends Model
         'rule_data' => 'array',
         'columns' => 'array',
     ];
-
-    protected $guarded = [];
 
     public static function getDropdownOptions()
     {
